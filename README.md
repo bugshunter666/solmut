@@ -20,9 +20,9 @@ solmut --project . --limit 10          # a quick look, ten mutants
 
 It needs a Foundry project: a `foundry.toml`, a `src` directory, and a `test` directory whose suite passes before anything is mutated. It copies the project to a temporary directory and mutates the copy, so your working tree is never touched.
 
-## A real run
+## Real runs
 
-On the `evm-invariant-harness` repository, mutating `src/mocks` only:
+On the `evm-invariant-harness` repository, run directory by directory:
 
 ```
 $ solmut --project . --src src/mocks
@@ -36,27 +36,35 @@ score: 93.1%
 SURVIVORS
   src/mocks/MockToken.sol:32 true->false
   src/mocks/MockToken.sol:42 ne->eq
-
-a survivor is a change the tests did not notice: either the test is
-missing, or the mutant is equivalent and cannot be killed
 ```
 
-That is what the tool printed on 20 December 2026, version 0.1.0, with no edits. Both survivors are in a mock token the harness uses as a prop, not in the contracts under test, which is why the score is high and the two survivors are not alarming.
-
-`--json` prints the same facts:
-
-```json
-{
-  "project": "evm-invariant-harness",
-  "mutants": 29,
-  "killed": 27,
-  "survived": 2,
-  "timeouts": 0,
-  "skipped_unbuildable": 0,
-  "score_percent": 93.1,
-  "survivors": ["src/mocks/MockToken.sol:32 true->false", "src/mocks/MockToken.sol:42 ne->eq"]
-}
 ```
+$ solmut --project . --src src/harness
+solmut 0.1.0
+  project: evm-invariant-harness
+  forge:   /home/sandbox/.foundry/bin/forge
+
+1 killed, 8 survived, 0 unbuildable, 0 stopped by timeout
+score: 11.1%
+
+SURVIVORS
+  src/harness/Actors.sol:16 minus->plus
+  src/harness/Actors.sol:24 lt->le
+  src/harness/GhostLedger.sol:48 minus->plus
+  src/harness/HandlerBase.sol:21 eq->ne
+  src/harness/InvariantBase.sol:18 false->true
+  src/harness/InvariantBase.sol:20 eq->ne
+  src/harness/InvariantBase.sol:25 true->false
+  src/harness/InvariantBase.sol:48 plus->minus
+```
+
+Both runs are from 20 December 2026, version 0.1.0, with no edits. Together: 38 mutants, 28 killed, 10 survived, 73.7%.
+
+The two numbers say something worth reading twice. The mocks are what the fuzz tests drive, so the tests notice almost every change to them. The harness library itself, the code a reader is meant to copy into their own project, is barely covered: eight of its nine mutation sites survive. A tool that reports 93% on one directory and 11% on the directory next to it is doing its job.
+
+## What a survivor means
+
+A survivor is a change the suite did not notice. Either a test is missing, or the mutant is equivalent and no test can kill it. The first is the useful case: it names the test to write.
 
 ## Exit codes
 
