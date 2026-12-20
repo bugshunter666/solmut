@@ -44,23 +44,29 @@ solmut 0.1.0
   project: evm-invariant-harness
   forge:   /home/sandbox/.foundry/bin/forge
 
-1 killed, 8 survived, 0 unbuildable, 0 stopped by timeout
-score: 11.1%
+7 killed, 2 survived, 0 unbuildable, 0 stopped by timeout
+score: 77.8%
 
 SURVIVORS
-  src/harness/Actors.sol:16 minus->plus
-  src/harness/Actors.sol:24 lt->le
-  src/harness/GhostLedger.sol:48 minus->plus
-  src/harness/HandlerBase.sol:21 eq->ne
-  src/harness/InvariantBase.sol:18 false->true
   src/harness/InvariantBase.sol:20 eq->ne
   src/harness/InvariantBase.sol:25 true->false
-  src/harness/InvariantBase.sol:48 plus->minus
 ```
 
-Both runs are from 20 December 2026, version 0.1.0, with no edits. Together: 38 mutants, 28 killed, 10 survived, 73.7%.
+Both runs are from 20 December 2026, version 0.1.0, with no edits. Together: 38 mutants, 34 killed, 4 survived, 89.5%.
 
-The two numbers say something worth reading twice. The mocks are what the fuzz tests drive, so the tests notice almost every change to them. The harness library itself, the code a reader is meant to copy into their own project, is barely covered: eight of its nine mutation sites survive. A tool that reports 93% on one directory and 11% on the directory next to it is doing its job.
+**The second number was 11.1% when it was first measured.** That first run is the
+reason this tool exists: eight of the harness library's nine mutation sites
+survived, because the fuzz suites drive the mocks and never call the library
+directly. The library is the part a reader is meant to copy into their own
+project, so it was the least tested code in the repository. Writing
+`test/HarnessLibrary.t.sol` against it, sixteen tests calling actors, the ghost
+ledger, the amount bound and the four assertion helpers directly, took the same
+run to 77.8%. The two survivors left are the fork path, which needs a real RPC
+and is not exercised offline.
+
+That is the loop the tool is for: measure, read the survivors, write the test
+that would have caught them, measure again. A tool that reports 93% on one
+directory and 11% on the directory next to it is doing its job.
 
 ## What a survivor means
 
