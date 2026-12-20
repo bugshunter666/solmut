@@ -1,5 +1,7 @@
 # solmut
 
+[![ci](https://github.com/bugshunter666/solmut/actions/workflows/ci.yml/badge.svg)](https://github.com/bugshunter666/solmut/actions/workflows/ci.yml)
+
 Mutation testing for Solidity: change the contract one line at a time, run the Foundry tests, and see which changes the tests do not notice.
 
 ```
