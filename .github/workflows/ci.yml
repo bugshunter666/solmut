@@ -7,11 +7,17 @@ on:
 
 jobs:
   test:
-    runs-on: ubuntu-latest
+    runs-on: ${{ matrix.os }}
     strategy:
       fail-fast: false
       matrix:
-        python-version: ["3.9", "3.10", "3.12"]
+        include:
+          - python-version: "3.9"
+            os: ubuntu-22.04
+          - python-version: "3.10"
+            os: ubuntu-latest
+          - python-version: "3.12"
+            os: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -24,17 +30,32 @@ jobs:
       - name: Exit code contract without Foundry
         run: |
           set +e
-          solmut --project . --src src > /tmp/out.txt 2>&1; echo "no_foundry=$?"
+          solmut --project . --src src > /tmp/out.txt 2>&1
+          echo "no_foundry=$?"
           grep -q "forge not found" /tmp/out.txt && echo "message ok"
-      - name: Install Foundry and measure a tiny project
+
+  foundry:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install the tool
+        run: python -m pip install -e .
+      - name: Install Foundry
+        uses: foundry-rs/foundry-toolchain@v1
+      - name: Measure a tiny project end to end
         run: |
-          curl -L https://foundry.paradigm.xyz | bash
-          "$HOME/.foundry/bin/foundryup"
-          export PATH="$HOME/.foundry/bin:$PATH"
-          mkdir -p /tmp/p/src /tmp/p/test
-          printf '[profile.default]\nsrc = "src"\nout = "out"\nlibs = ["lib"]\n' > /tmp/p/foundry.toml
-          printf 'pragma solidity ^0.8.20;\ncontract C { function f(uint a, uint b) public pure returns (bool) { return a < b; } }\n' > /tmp/p/src/C.sol
-          printf 'pragma solidity ^0.8.20;\nimport {Test} from "forge-std/Test.sol";\nimport {C} from "../src/C.sol";\ncontract T is Test { function test_less() public { C c = new C(); assertTrue(c.f(1,2)); } }\n' > /tmp/p/test/C.t.sol
-          forge install foundry-rs/forge-std --root /tmp/p > /dev/null
+          set -e
+          mkdir -p /tmp/p && cd /tmp/p
+          forge init --no-git --no-commit . > /dev/null
+          printf '%s\n' '// SPDX-License-Identifier: MIT' 'pragma solidity ^0.8.20;' 'contract Threshold {' '    function below(uint256 a, uint256 b) public pure returns (bool) { return a < b; }' '}' > src/Threshold.sol
+          printf '%s\n' '// SPDX-License-Identifier: MIT' 'pragma solidity ^0.8.20;' 'import {Test} from "forge-std/Test.sol";' 'import {Threshold} from "../src/Threshold.sol";' 'contract ThresholdTest is Test {' '    function test_below() public {' '        Threshold t = new Threshold();' '        assertTrue(t.below(1, 2));' '        assertFalse(t.below(2, 1));' '    }' '}' > test/Threshold.t.sol
+          rm -f src/Counter.sol test/Counter.t.sol script/Counter.s.sol
+          forge test --quiet
           set +e
-          solmut --project /tmp/p --src src; echo "exit=$?"
+          solmut --project /tmp/p --src src --json > /tmp/m.json
+          echo "exit=$?"
+          cat /tmp/m.json
+          python3 -c "import json;d=json.load(open('/tmp/m.json'));assert d['mutants']>=1,d;assert d['killed']+d['survived']==d['mutants'],d;print('killed',d['killed'],'of',d['mutants'])"
