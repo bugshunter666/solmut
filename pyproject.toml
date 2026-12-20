@@ -1,0 +1,28 @@
+[build-system]
+requires = ["setuptools>=61"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "solmut"
+version = "0.1.0"
+description = "Mutation testing for Solidity: which changes to a contract would the Foundry tests not notice?"
+readme = "README.md"
+requires-python = ">=3.9"
+license = {text = "MIT"}
+authors = [{name = "bugshunter666"}]
+keywords = ["solidity", "mutation-testing", "foundry", "security", "audit"]
+classifiers = [
+    "Programming Language :: Python :: 3",
+    "License :: OSI Approved :: MIT License",
+    "Environment :: Console",
+    "Topic :: Security",
+]
+
+[project.scripts]
+solmut = "solmut.cli:main"
+
+[project.urls]
+Homepage = "https://github.com/bugshunter666/solmut"
+
+[tool.setuptools]
+packages = ["solmut"]
